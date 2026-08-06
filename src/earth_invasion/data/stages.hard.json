@@ -1,0 +1,22 @@
+{
+  "profile": "hard",
+  "invasion_target": 130,
+  "phases": [
+    {
+      "id": "meteor",
+      "duration_seconds": 18.0
+    },
+    {
+      "id": "chaser",
+      "duration_seconds": 22.0
+    },
+    {
+      "id": "shooter",
+      "duration_seconds": 26.0
+    },
+    {
+      "id": "boss",
+      "duration_seconds": null
+    }
+  ]
+}

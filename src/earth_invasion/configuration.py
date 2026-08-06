@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import cast
 
 PHASE_ORDER = ("meteor", "chaser", "shooter", "boss")
-STAGE_PROFILES = ("normal", "test")
+STAGE_PROFILES = ("test", "normal", "hard")
+PLAYABLE_PROFILES = ("normal", "hard")
 DEFAULT_DATA_PACKAGE = "earth_invasion.data"
 
 JsonObject = dict[str, object]
@@ -170,19 +171,29 @@ def load_application_config(
     profile: str = "normal",
     data_directory: Path | None = None,
 ) -> ApplicationConfig:
-    """共通設定と指定されたステージ設定を読み込む。"""
+    """指定された難易度のゲーム設定とステージ設定を読み込む。"""
 
     if profile not in STAGE_PROFILES:
         choices = ", ".join(STAGE_PROFILES)
         raise ConfigError(f"不明なステージ設定です: {profile}。使用可能: {choices}")
 
-    gameplay = load_gameplay_config(_data_file(data_directory, "gameplay.json"))
+    gameplay = load_gameplay_config(_data_file(data_directory, f"gameplay.{profile}.json"))
     stage = load_stage_config(_data_file(data_directory, f"stages.{profile}.json"))
 
     if stage.profile != profile:
         raise ConfigError(f"ファイル名の設定は{profile}ですが、profileは{stage.profile}です")
 
     return ApplicationConfig(gameplay=gameplay, stage=stage)
+
+
+def load_playable_configs(
+    data_directory: Path | None = None,
+) -> dict[str, ApplicationConfig]:
+    """タイトル画面で選べる通常用とHard用の設定を読み込む。"""
+
+    return {
+        profile: load_application_config(profile, data_directory) for profile in PLAYABLE_PROFILES
+    }
 
 
 def load_gameplay_config(path: ConfigFile) -> GameplayConfig:

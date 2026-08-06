@@ -11,6 +11,7 @@ from earth_invasion.configuration import (
     ConfigError,
     load_application_config,
     load_gameplay_config,
+    load_playable_configs,
     load_stage_config,
 )
 
@@ -72,6 +73,25 @@ def test_test_profile_uses_short_durations() -> None:
         2.0,
         None,
     ]
+
+
+def test_hard_profile_uses_more_demanding_values() -> None:
+    config = load_application_config("hard")
+
+    assert config.gameplay.player.max_health == 2
+    assert config.gameplay.meteor.spawn_interval_seconds == 1.1
+    assert config.gameplay.chaser.tracking_speed_pixels_per_second == 180.0
+    assert config.gameplay.shooter.shot_interval_seconds == 0.9
+    assert config.gameplay.boss.max_health == 18
+    assert config.stage.invasion_target == 130
+
+
+def test_playable_configs_contain_normal_and_hard() -> None:
+    configs = load_playable_configs()
+
+    assert tuple(configs) == ("normal", "hard")
+    assert configs["normal"].stage.profile == "normal"
+    assert configs["hard"].stage.profile == "hard"
 
 
 def test_unknown_profile_is_rejected() -> None:

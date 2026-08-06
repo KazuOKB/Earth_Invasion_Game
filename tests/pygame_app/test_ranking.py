@@ -8,7 +8,7 @@ from typing import cast
 
 import pytest
 
-from earth_invasion.pygame_app.ranking import ScoreRanking, default_ranking_path
+from earth_invasion.pygame_app.ranking import ScoreEntry, ScoreRanking, default_ranking_path
 
 
 def test_missing_ranking_starts_empty(tmp_path: Path) -> None:
@@ -36,7 +36,9 @@ def test_only_top_five_scores_are_saved_in_descending_order(tmp_path: Path) -> N
         ranking.record(score)
 
     assert ranking.scores == (600, 500, 400, 300, 200)
-    assert json.loads(path.read_text(encoding="utf-8")) == [600, 500, 400, 300, 200]
+    assert json.loads(path.read_text(encoding="utf-8")) == [
+        {"name": "PLAYER", "score": score} for score in (600, 500, 400, 300, 200)
+    ]
     assert ScoreRanking.load(path).scores == ranking.scores
 
 
@@ -67,6 +69,32 @@ def test_invalid_saved_values_are_ignored(tmp_path: Path) -> None:
     path.write_text('[100, true, "300", -1, 200]', encoding="utf-8")
 
     assert ScoreRanking.load(path).scores == (200, 100)
+
+
+def test_names_are_saved_with_scores(tmp_path: Path) -> None:
+    path = tmp_path / "ranking.json"
+    ranking = ScoreRanking.load(path)
+
+    ranking.record(300, "ACE")
+    ranking.record(500, "UFO-01")
+
+    assert ranking.entries == (
+        ScoreEntry(name="UFO-01", score=500),
+        ScoreEntry(name="ACE", score=300),
+    )
+    assert ScoreRanking.load(path).entries == ranking.entries
+
+
+def test_legacy_score_list_uses_default_player_name(tmp_path: Path) -> None:
+    path = tmp_path / "ranking.json"
+    path.write_text("[500, 300]", encoding="utf-8")
+
+    ranking = ScoreRanking.load(path)
+
+    assert ranking.entries == (
+        ScoreEntry(name="PLAYER", score=500),
+        ScoreEntry(name="PLAYER", score=300),
+    )
 
 
 def test_broken_json_starts_empty(tmp_path: Path) -> None:

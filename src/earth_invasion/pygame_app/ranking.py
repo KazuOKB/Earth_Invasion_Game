@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypeGuard
+
+from earth_invasion.pygame_app.player_name import DEFAULT_PLAYER_NAME, normalize_player_name
 
 RANKING_LIMIT = 5
 
@@ -19,12 +23,20 @@ def default_ranking_path() -> Path:
         return Path("ranking.json")
 
 
+@dataclass(frozen=True, slots=True)
+class ScoreEntry:
+    """ランキングへ表示するプレイヤー名とスコア。"""
+
+    name: str
+    score: int
+
+
 @dataclass(slots=True)
 class ScoreRanking:
     """上位5件のスコアを読み書きする。"""
 
     path: Path
-    scores: tuple[int, ...] = ()
+    entries: tuple[ScoreEntry, ...] = ()
 
     @classmethod
     def load(cls, path: Path | None = None) -> ScoreRanking:
@@ -39,10 +51,10 @@ class ScoreRanking:
         if not isinstance(value, list):
             return cls(path=ranking_path)
 
-        scores = [score for score in value if _is_valid_score(score)]
-        return cls(path=ranking_path, scores=tuple(sorted(scores, reverse=True)[:RANKING_LIMIT]))
+        entries = [entry for item in value if (entry := _parse_entry(item)) is not None]
+        return cls(path=ranking_path, entries=_top_entries(entries))
 
-    def record(self, score: int) -> None:
+    def record(self, score: int, name: str = DEFAULT_PLAYER_NAME) -> None:
         """0より大きいスコアを追加し、上位5件だけを上書き保存する。"""
 
         if isinstance(score, bool) or not isinstance(score, int) or score < 0:
@@ -50,19 +62,30 @@ class ScoreRanking:
         if score == 0:
             return
 
-        updated_scores = tuple(sorted((*self.scores, score), reverse=True)[:RANKING_LIMIT])
-        if updated_scores == self.scores:
+        entry = ScoreEntry(name=normalize_player_name(name), score=score)
+        updated_entries = _top_entries((*self.entries, entry))
+        if updated_entries == self.entries:
             return
 
-        self.scores = updated_scores
+        self.entries = updated_entries
         self._save()
+
+    @property
+    def scores(self) -> tuple[int, ...]:
+        """ランキングのスコアだけを返す。"""
+
+        return tuple(entry.score for entry in self.entries)
 
     def _save(self) -> None:
         temporary_path = self.path.with_suffix(f"{self.path.suffix}.tmp")
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             temporary_path.write_text(
-                json.dumps(self.scores, ensure_ascii=False, indent=2),
+                json.dumps(
+                    [{"name": entry.name, "score": entry.score} for entry in self.entries],
+                    ensure_ascii=False,
+                    indent=2,
+                ),
                 encoding="utf-8",
             )
             temporary_path.replace(self.path)
@@ -71,5 +94,27 @@ class ScoreRanking:
                 temporary_path.unlink(missing_ok=True)
 
 
-def _is_valid_score(value: object) -> bool:
+def _is_valid_score(value: object) -> TypeGuard[int]:
     return not isinstance(value, bool) and isinstance(value, int) and value > 0
+
+
+def _parse_entry(value: object) -> ScoreEntry | None:
+    if _is_valid_score(value):
+        return ScoreEntry(name=DEFAULT_PLAYER_NAME, score=value)
+    if not isinstance(value, dict):
+        return None
+
+    name = value.get("name")
+    score = value.get("score")
+    if not isinstance(name, str) or not _is_valid_score(score):
+        return None
+
+    try:
+        normalized_name = normalize_player_name(name)
+    except ValueError:
+        return None
+    return ScoreEntry(name=normalized_name, score=score)
+
+
+def _top_entries(entries: Iterable[ScoreEntry]) -> tuple[ScoreEntry, ...]:
+    return tuple(sorted(entries, key=lambda entry: entry.score, reverse=True)[:RANKING_LIMIT])

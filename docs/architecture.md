@@ -60,7 +60,10 @@ Earth_Invasion_Game/
 │       │   ├── shooter.png
 │       │   └── ufo003.png
 │       ├── data/
-│       │   ├── gameplay.json
+│       │   ├── gameplay.normal.json
+│       │   ├── gameplay.hard.json
+│       │   ├── gameplay.test.json
+│       │   ├── stages.hard.json
 │       │   ├── stages.normal.json
 │       │   └── stages.test.json
 │       ├── gameplay/
@@ -77,6 +80,7 @@ Earth_Invasion_Game/
 │           ├── assets.py
 │           ├── audio.py
 │           ├── display.py
+│           ├── difficulty.py
 │           ├── effects.py
 │           ├── fixed_step.py
 │           ├── game_renderer.py
@@ -84,6 +88,7 @@ Earth_Invasion_Game/
 │           ├── input.py
 │           ├── music.py
 │           ├── navigation.py
+│           ├── player_name.py
 │           ├── ranking.py
 │           ├── screens.py
 │           ├── session_factory.py
@@ -333,8 +338,8 @@ uv run earth-invasion --stage-profile test
 uv run earth-invasion --stage-profile test --check-config
 ```
 
-プレイヤーと攻撃の共通設定は`gameplay.json`から読み込みます。
-このファイルには次の値を置きます。
+プレイヤーと攻撃の設定は`gameplay.<profile>.json`から読み込みます。
+各難易度のファイルには次の値を置きます。
 
 - 内部解像度
 - 1秒あたりの更新回数

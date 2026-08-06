@@ -12,6 +12,7 @@ from earth_invasion.configuration import (
     ApplicationConfig,
     ConfigError,
     load_application_config,
+    load_playable_configs,
 )
 
 
@@ -36,7 +37,16 @@ def main(arguments: Sequence[str] | None = None) -> int:
 
     from earth_invasion.pygame_app.app import PygameApplication
 
-    return PygameApplication(config).run()
+    if options.stage_profile == "test":
+        configs = {"test": config}
+    else:
+        try:
+            configs = load_playable_configs(options.data_directory)
+        except ConfigError as error:
+            print(f"設定エラー: {error}", file=sys.stderr)
+            return 2
+
+    return PygameApplication(configs, initial_profile=options.stage_profile).run()
 
 
 def _create_parser() -> argparse.ArgumentParser:
