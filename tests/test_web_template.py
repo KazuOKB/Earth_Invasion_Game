@@ -24,6 +24,13 @@ def test_browser_template_has_ready_state() -> None:
     assert 'style.display = "none"' in template
 
 
+def test_browser_template_does_not_wait_for_audio_unlock() -> None:
+    template = TEMPLATE_PATH.read_text(encoding="utf-8")
+
+    assert "ume_block : 0," in template
+    assert "ume_block : {{cookiecutter.ume_block}}," not in template
+
+
 def test_embedded_python_passes_ascii_message_keys_to_javascript() -> None:
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
     embedded_python = template.split("# BEGIN BLOCK", maxsplit=1)[0]
