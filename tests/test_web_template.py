@@ -20,5 +20,15 @@ def test_browser_template_has_ready_state() -> None:
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
 
     assert "function set_loading_state(message, ready)" in template
-    assert "画面をクリックしてゲームを始めてください" in template
     assert 'style.display = "none"' in template
+
+
+def test_embedded_python_uses_ascii_for_loading_messages() -> None:
+    template = TEMPLATE_PATH.read_text(encoding="utf-8")
+    embedded_python = template.split("# BEGIN BLOCK", maxsplit=1)[0]
+
+    assert embedded_python.isascii()
+    assert "画面をクリックしてゲームを始めてください" not in embedded_python
+    assert "ゲームに必要な機能を準備しています…" not in embedded_python
+    assert r"\u753b\u9762\u3092" in embedded_python
+    assert r"\u30b2\u30fc\u30e0\u306b" in embedded_python
