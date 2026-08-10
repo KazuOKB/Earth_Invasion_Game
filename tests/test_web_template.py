@@ -20,22 +20,20 @@ def test_browser_template_has_visible_loading_message() -> None:
 def test_browser_template_has_ready_state() -> None:
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
 
-    assert "function set_loading_state(message, ready)" in template
+    assert "function set_loading_state(messageKey, ready)" in template
     assert 'style.display = "none"' in template
 
 
-def test_embedded_python_uses_ascii_for_loading_messages() -> None:
+def test_embedded_python_passes_ascii_message_keys_to_javascript() -> None:
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
     embedded_python = template.split("# BEGIN BLOCK", maxsplit=1)[0]
 
     assert embedded_python.isascii()
-    assert "画面をクリックしてゲームを始めてください" not in embedded_python
-    assert "ゲームに必要な機能を準備しています…" not in embedded_python
-    assert r"\u753b\u9762\u3092" in embedded_python
-    assert r"\u30b2\u30fc\u30e0\u306b" in embedded_python
+    assert 'set_loading_state("click_to_start", true)' in embedded_python
+    assert 'set_loading_state("preparing", false)' in embedded_python
 
 
-def test_embedded_python_restores_japanese_loading_messages() -> None:
+def test_embedded_python_does_not_pass_japanese_to_javascript() -> None:
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
     embedded_python = template.split(">#<!--", maxsplit=1)[1]
     embedded_python = embedded_python.split("# BEGIN BLOCK", maxsplit=1)[0]
@@ -46,5 +44,11 @@ def test_embedded_python_restores_japanese_loading_messages() -> None:
         if isinstance(node, ast.Constant) and isinstance(node.value, str)
     }
 
-    assert "画面をクリックしてゲームを始めてください" in string_values
-    assert "ゲームに必要な機能を準備しています…" in string_values
+    assert all(value.isascii() for value in string_values)
+
+
+def test_javascript_maps_message_keys_to_japanese() -> None:
+    template = TEMPLATE_PATH.read_text(encoding="utf-8")
+
+    assert '"click_to_start": "画面をクリックしてゲームを始めてください"' in template
+    assert '"preparing": "ゲームに必要な機能を準備しています…"' in template

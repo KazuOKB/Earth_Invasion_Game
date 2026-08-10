@@ -70,16 +70,9 @@ async def custom_site():
         # but we need to fill __file__ that is not yet set
         __import__(__name__).__file__ = main
 
-        # now make a prompt
-        # Keep embedded Python ASCII-safe across browser reloads.
-        msg = (
-            "\u753b\u9762\u3092"
-            "\u30af\u30ea\u30c3\u30af\u3057\u3066"
-            "\u30b2\u30fc\u30e0\u3092"
-            "\u59cb\u3081\u3066\u304f\u3060\u3055\u3044"
-        )
-        platform.window.set_loading_state(msg, true)
-        print("\n"*4, f"    * Waiting for media user engagement. {msg} *" , "\n"*4)
+        # Keep text crossing the Python-to-JavaScript bridge ASCII-only.
+        platform.window.set_loading_state("click_to_start", true)
+        print("\n"*4, "    * Waiting for media user engagement. *", "\n"*4)
 
         while not platform.window.MM.UME:
             await asyncio.sleep(.1)
@@ -93,12 +86,7 @@ async def custom_site():
 
 
     def ui_callback(pkg):
-        platform.window.set_loading_state(
-            "\u30b2\u30fc\u30e0\u306b"
-            "\u5fc5\u8981\u306a\u6a5f\u80fd\u3092"
-            "\u6e96\u5099\u3057\u3066\u3044\u307e\u3059\u2026",
-            false,
-        )
+        platform.window.set_loading_state("preparing", false)
 
     await shell.source(main, callback=ui_callback)
 
@@ -177,7 +165,13 @@ function show_infobox() {
     infobox.style.display = "flex";
 }
 
-function set_loading_state(message, ready) {
+const loadingMessages = {
+    "preparing": "ゲームに必要な機能を準備しています…",
+    "click_to_start": "画面をクリックしてゲームを始めてください"
+};
+
+function set_loading_state(messageKey, ready) {
+    const message = loadingMessages[messageKey] || messageKey;
     document.getElementById("loading-status").innerText = message;
     document.getElementById("loading-title").innerText = ready ? "準備完了" : "侵略準備中";
     infobox.classList.toggle("is-ready", ready);
