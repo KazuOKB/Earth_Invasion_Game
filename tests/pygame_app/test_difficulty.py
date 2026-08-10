@@ -7,12 +7,16 @@ import pytest
 from earth_invasion.pygame_app.difficulty import DifficultyControl
 
 
-def test_difficulty_cycles_between_normal_and_hard() -> None:
-    control = DifficultyControl(("normal", "hard"), "normal")
+def test_difficulty_cycles_through_all_profiles() -> None:
+    control = DifficultyControl(("normal", "hard", "test"), "normal")
 
     control.select_next()
     assert control.selected == "hard"
     assert control.label == "HARD"
+
+    control.select_next()
+    assert control.selected == "test"
+    assert control.label == "TEST"
 
     control.select_next()
     assert control.selected == "normal"

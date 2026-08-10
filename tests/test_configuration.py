@@ -62,6 +62,7 @@ def test_normal_profile_loads_expected_values() -> None:
 def test_test_profile_uses_short_durations() -> None:
     config = load_application_config("test")
 
+    assert config.gameplay.boss.max_health == 1
     assert [phase.duration_seconds for phase in config.stage.phases] == [
         2.0,
         2.0,
@@ -81,12 +82,13 @@ def test_hard_profile_uses_more_demanding_values() -> None:
     assert config.gameplay.boss.shot_interval_seconds == 0.65
 
 
-def test_playable_configs_contain_normal_and_hard() -> None:
+def test_playable_configs_contain_all_difficulties() -> None:
     configs = load_playable_configs()
 
-    assert tuple(configs) == ("normal", "hard")
+    assert tuple(configs) == ("normal", "hard", "test")
     assert configs["normal"].stage.profile == "normal"
     assert configs["hard"].stage.profile == "hard"
+    assert configs["test"].stage.profile == "test"
 
 
 def test_unknown_profile_is_rejected() -> None:

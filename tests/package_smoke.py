@@ -18,6 +18,7 @@ assert normal_config.gameplay.audio.sound_effect_volume == 0.0
 assert test_config.stage.duration_seconds_for("meteor") == 2.0
 assert test_config.stage.duration_seconds_for("chaser") == 2.0
 assert test_config.stage.duration_seconds_for("shooter") == 2.0
+assert test_config.gameplay.boss.max_health == 1
 assert files("earth_invasion.assets").joinpath("ufo003.png").read_bytes().startswith(b"\x89PNG")
 assert files("earth_invasion.assets").joinpath("meteo2.png").read_bytes().startswith(b"\x89PNG")
 assert files("earth_invasion.assets").joinpath("chaser.png").read_bytes().startswith(b"\x89PNG")

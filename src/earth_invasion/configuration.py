@@ -11,7 +11,7 @@ from typing import cast
 
 PHASE_ORDER = ("meteor", "chaser", "shooter", "boss")
 STAGE_PROFILES = ("test", "normal", "hard")
-PLAYABLE_PROFILES = ("normal", "hard")
+PLAYABLE_PROFILES = ("normal", "hard", "test")
 DEFAULT_DATA_PACKAGE = "earth_invasion.data"
 
 JsonObject = dict[str, object]
@@ -178,7 +178,7 @@ def load_application_config(
 def load_playable_configs(
     data_directory: Path | None = None,
 ) -> dict[str, ApplicationConfig]:
-    """タイトル画面で選べる通常用とHard用の設定を読み込む。"""
+    """タイトル画面で選べるゲーム設定を読み込む。"""
 
     return {
         profile: load_application_config(profile, data_directory) for profile in PLAYABLE_PROFILES

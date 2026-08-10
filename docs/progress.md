@@ -132,7 +132,7 @@ uv run earth-invasion --stage-profile test
 操作は次のとおりです。
 
 - タイトルの`Enter`: ゲーム開始
-- タイトルの`D`: NormalとHardを切り替え
+- タイトルの`D`: Normal、Hard、Testを切り替え
 - タイトルの`R`: ルール表示
 - タイトルの`Esc`: ゲーム終了
 - タイトルの`↑`と`↓`: BGMまたは効果音を選択
@@ -148,6 +148,7 @@ uv run earth-invasion --stage-profile test
 - 保存後の`Enter`または`Esc`: タイトルへ戻る
 
 テスト設定では各区間が2秒で進みます。
+6秒でボスが現れ、ビーム1発で倒せます。
 追尾敵、攻撃敵、ボス、敵弾、ゲームクリアを短時間で確認できます。
 
 ## 6. 今後の計画
