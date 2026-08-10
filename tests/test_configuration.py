@@ -11,6 +11,7 @@ from earth_invasion.configuration import (
     ConfigError,
     load_application_config,
     load_gameplay_config,
+    load_playable_configs,
     load_stage_config,
 )
 
@@ -37,11 +38,8 @@ def test_normal_profile_loads_expected_values() -> None:
     assert config.gameplay.shooter.projectile_speed_pixels_per_second == 240.0
     assert config.gameplay.boss.max_health == 12
     assert config.gameplay.boss.vertical_speed_pixels_per_second == 80.0
-    assert config.gameplay.boss.shot_interval_seconds == 1.0
+    assert config.gameplay.boss.shot_interval_seconds == 0.85
     assert config.gameplay.boss.projectile_speed_pixels_per_second == 280.0
-    assert config.gameplay.invasion_rewards.meteor == 2
-    assert config.gameplay.invasion_rewards.chaser == 5
-    assert config.gameplay.invasion_rewards.shooter == 10
     assert config.gameplay.score_rewards.meteor == 100
     assert config.gameplay.score_rewards.chaser == 300
     assert config.gameplay.score_rewards.shooter == 500
@@ -50,7 +48,6 @@ def test_normal_profile_loads_expected_values() -> None:
     assert config.gameplay.audio.music_volume == 0.0
     assert config.gameplay.audio.sound_effect_volume == 0.0
     assert config.stage.profile == "normal"
-    assert config.stage.invasion_target == 100
     assert config.stage.duration_seconds_for("meteor") == 20.0
     assert config.stage.duration_seconds_for("chaser") == 25.0
     assert config.stage.duration_seconds_for("shooter") == 30.0
@@ -65,13 +62,31 @@ def test_normal_profile_loads_expected_values() -> None:
 def test_test_profile_uses_short_durations() -> None:
     config = load_application_config("test")
 
-    assert config.stage.invasion_target == 10
     assert [phase.duration_seconds for phase in config.stage.phases] == [
         2.0,
         2.0,
         2.0,
         None,
     ]
+
+
+def test_hard_profile_uses_more_demanding_values() -> None:
+    config = load_application_config("hard")
+
+    assert config.gameplay.player.max_health == 2
+    assert config.gameplay.meteor.spawn_interval_seconds == 1.1
+    assert config.gameplay.chaser.tracking_speed_pixels_per_second == 180.0
+    assert config.gameplay.shooter.shot_interval_seconds == 0.9
+    assert config.gameplay.boss.max_health == 18
+    assert config.gameplay.boss.shot_interval_seconds == 0.65
+
+
+def test_playable_configs_contain_normal_and_hard() -> None:
+    configs = load_playable_configs()
+
+    assert tuple(configs) == ("normal", "hard")
+    assert configs["normal"].stage.profile == "normal"
+    assert configs["hard"].stage.profile == "hard"
 
 
 def test_unknown_profile_is_rejected() -> None:
@@ -268,7 +283,6 @@ def _write_stage_config(path: Path, meteor_duration: int) -> None:
 def _stage_config_data(meteor_duration: int) -> dict[str, object]:
     return {
         "profile": "normal",
-        "invasion_target": 100,
         "phases": [
             {"id": "meteor", "duration_seconds": meteor_duration},
             {"id": "chaser", "duration_seconds": 20},
@@ -313,7 +327,6 @@ def _gameplay_config_data() -> dict[str, object]:
             "shot_interval_seconds": 0.6,
             "projectile_speed_pixels_per_second": 360.0,
         },
-        "invasion_rewards": {"meteor": 2, "chaser": 5, "shooter": 10},
         "score_rewards": {
             "meteor": 100,
             "chaser": 300,

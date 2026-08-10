@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import cast
 
 PHASE_ORDER = ("meteor", "chaser", "shooter", "boss")
-STAGE_PROFILES = ("normal", "test")
+STAGE_PROFILES = ("test", "normal", "hard")
+PLAYABLE_PROFILES = ("normal", "hard")
 DEFAULT_DATA_PACKAGE = "earth_invasion.data"
 
 JsonObject = dict[str, object]
@@ -85,15 +86,6 @@ class BossConfig:
 
 
 @dataclass(frozen=True, slots=True)
-class InvasionRewards:
-    """敵を倒したときに増える侵略ゲージの量。"""
-
-    meteor: int
-    chaser: int
-    shooter: int
-
-
-@dataclass(frozen=True, slots=True)
 class ScoreRewards:
     """敵の撃破、ボス命中、ゲームクリアで増えるスコア。"""
 
@@ -124,7 +116,6 @@ class GameplayConfig:
     chaser: ChaserConfig
     shooter: ShooterConfig
     boss: BossConfig
-    invasion_rewards: InvasionRewards
     score_rewards: ScoreRewards
     audio: AudioConfig
 
@@ -142,7 +133,6 @@ class StageConfig:
     """選択したプロファイルのステージ設定。"""
 
     profile: str
-    invasion_target: int
     phases: tuple[PhaseConfig, ...]
 
     def duration_seconds_for(self, phase_id: str) -> float:
@@ -170,19 +160,29 @@ def load_application_config(
     profile: str = "normal",
     data_directory: Path | None = None,
 ) -> ApplicationConfig:
-    """共通設定と指定されたステージ設定を読み込む。"""
+    """指定された難易度のゲーム設定とステージ設定を読み込む。"""
 
     if profile not in STAGE_PROFILES:
         choices = ", ".join(STAGE_PROFILES)
         raise ConfigError(f"不明なステージ設定です: {profile}。使用可能: {choices}")
 
-    gameplay = load_gameplay_config(_data_file(data_directory, "gameplay.json"))
+    gameplay = load_gameplay_config(_data_file(data_directory, f"gameplay.{profile}.json"))
     stage = load_stage_config(_data_file(data_directory, f"stages.{profile}.json"))
 
     if stage.profile != profile:
         raise ConfigError(f"ファイル名の設定は{profile}ですが、profileは{stage.profile}です")
 
     return ApplicationConfig(gameplay=gameplay, stage=stage)
+
+
+def load_playable_configs(
+    data_directory: Path | None = None,
+) -> dict[str, ApplicationConfig]:
+    """タイトル画面で選べる通常用とHard用の設定を読み込む。"""
+
+    return {
+        profile: load_application_config(profile, data_directory) for profile in PLAYABLE_PROFILES
+    }
 
 
 def load_gameplay_config(path: ConfigFile) -> GameplayConfig:
@@ -196,7 +196,6 @@ def load_gameplay_config(path: ConfigFile) -> GameplayConfig:
     chaser = _required_object(data, "chaser", "gameplay")
     shooter = _required_object(data, "shooter", "gameplay")
     boss = _required_object(data, "boss", "gameplay")
-    rewards = _required_object(data, "invasion_rewards", "gameplay")
     score_rewards = _required_object(data, "score_rewards", "gameplay")
     audio = _required_object(data, "audio", "gameplay")
 
@@ -291,11 +290,6 @@ def load_gameplay_config(path: ConfigFile) -> GameplayConfig:
                 "boss",
             ),
         ),
-        invasion_rewards=InvasionRewards(
-            meteor=_positive_int(rewards, "meteor", "invasion_rewards"),
-            chaser=_positive_int(rewards, "chaser", "invasion_rewards"),
-            shooter=_positive_int(rewards, "shooter", "invasion_rewards"),
-        ),
         score_rewards=ScoreRewards(
             meteor=_positive_int(score_rewards, "meteor", "score_rewards"),
             chaser=_positive_int(score_rewards, "chaser", "score_rewards"),
@@ -341,7 +335,6 @@ def load_stage_config(path: ConfigFile) -> StageConfig:
 
     data = _read_json_object(path)
     profile = _required_string(data, "profile", "stage")
-    invasion_target = _positive_int(data, "invasion_target", "stage")
     raw_phases = _required_list(data, "phases", "stage")
 
     phases = tuple(_parse_phase(value, index) for index, value in enumerate(raw_phases))
@@ -354,7 +347,6 @@ def load_stage_config(path: ConfigFile) -> StageConfig:
 
     return StageConfig(
         profile=profile,
-        invasion_target=invasion_target,
         phases=phases,
     )
 

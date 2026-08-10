@@ -15,15 +15,12 @@ HUD_COLOR = (6, 10, 28)
 HUD_BORDER_COLOR = (80, 100, 145)
 BEAM_COLOR = (100, 235, 255)
 ENEMY_PROJECTILE_COLOR = (255, 80, 80)
-GAUGE_COLOR = (255, 100, 40)
 GAUGE_BACKGROUND_COLOR = (45, 50, 70)
 BOSS_HEALTH_COLOR = (255, 70, 70)
 HEART_COLOR = (245, 70, 90)
 EMPTY_HEART_COLOR = (85, 90, 110)
 DAMAGE_FLASH_COLOR = (255, 35, 35)
 
-GAUGE_WIDTH = 250
-GAUGE_HEIGHT = 14
 BOSS_HEALTH_WIDTH = 220
 BOSS_HEALTH_HEIGHT = 12
 HEART_SIZE = 20
@@ -144,31 +141,8 @@ class GameplayRenderer:
         score_rect = score.get_rect(midright=(self.logical_size[0] - 20, 18))
         surface.blit(score, score_rect)
 
-        self._draw_invasion_gauge(surface, text_font, session)
         self._draw_hearts(surface, text_font, session)
         self._draw_boss_health(surface, text_font, session)
-
-    def _draw_invasion_gauge(
-        self,
-        surface: pygame.Surface,
-        text_font: pygame.font.Font,
-        session: GameSession,
-    ) -> None:
-        gauge_x = (self.logical_size[0] - GAUGE_WIDTH) // 2
-        invasion_target = session.invasion_settings.target
-        filled_width = round(GAUGE_WIDTH * session.invasion_gauge / invasion_target)
-
-        background = pygame.Rect(gauge_x, 44, GAUGE_WIDTH, GAUGE_HEIGHT)
-        filled = pygame.Rect(gauge_x, 44, filled_width, GAUGE_HEIGHT)
-        pygame.draw.rect(surface, GAUGE_BACKGROUND_COLOR, background)
-        pygame.draw.rect(surface, GAUGE_COLOR, filled)
-
-        label = text_font.render(
-            f"Invasion: {session.invasion_gauge} / {invasion_target}",
-            True,
-            TEXT_COLOR,
-        )
-        surface.blit(label, label.get_rect(center=(self.logical_size[0] // 2, 78)))
 
     def _draw_hearts(
         self,

@@ -1,0 +1,49 @@
+{
+  "logical_resolution": {
+    "width": 750,
+    "height": 500
+  },
+  "updates_per_second": 60,
+  "player": {
+    "max_health": 3,
+    "invincibility_seconds": 1.2,
+    "movement_speed_pixels_per_second": 240.0
+  },
+  "weapon": {
+    "beam_cooldown_seconds": 0.2,
+    "beam_speed_pixels_per_second": 600.0
+  },
+  "meteor": {
+    "spawn_interval_seconds": 1.4,
+    "minimum_speed_pixels_per_second": 160.0,
+    "maximum_speed_pixels_per_second": 260.0
+  },
+  "chaser": {
+    "spawn_interval_seconds": 1.1,
+    "horizontal_speed_pixels_per_second": 210.0,
+    "tracking_speed_pixels_per_second": 150.0
+  },
+  "shooter": {
+    "spawn_interval_seconds": 1.5,
+    "horizontal_speed_pixels_per_second": 100.0,
+    "shot_interval_seconds": 1.2,
+    "projectile_speed_pixels_per_second": 240.0
+  },
+  "boss": {
+    "max_health": 12,
+    "vertical_speed_pixels_per_second": 80.0,
+    "shot_interval_seconds": 0.85,
+    "projectile_speed_pixels_per_second": 280.0
+  },
+  "score_rewards": {
+    "meteor": 100,
+    "chaser": 300,
+    "shooter": 500,
+    "boss_hit": 100,
+    "clear_bonus": 2000
+  },
+  "audio": {
+    "music_volume": 0.0,
+    "sound_effect_volume": 0.0
+  }
+}

@@ -9,7 +9,6 @@ from earth_invasion.gameplay.session import GameSession
 from earth_invasion.gameplay.settings import (
     BossSettings,
     ChaserSettings,
-    InvasionSettings,
     MeteorSettings,
     PlayerSettings,
     ScoreSettings,
@@ -81,12 +80,6 @@ def create_game_session(
             vertical_speed=gameplay.boss.vertical_speed_pixels_per_second,
             shot_interval_seconds=gameplay.boss.shot_interval_seconds,
             projectile_speed=gameplay.boss.projectile_speed_pixels_per_second,
-        ),
-        invasion_settings=InvasionSettings(
-            target=stage.invasion_target,
-            meteor_reward=gameplay.invasion_rewards.meteor,
-            chaser_reward=gameplay.invasion_rewards.chaser,
-            shooter_reward=gameplay.invasion_rewards.shooter,
         ),
         score_settings=ScoreSettings(
             meteor_reward=gameplay.score_rewards.meteor,

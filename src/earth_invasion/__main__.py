@@ -12,6 +12,7 @@ from earth_invasion.configuration import (
     ApplicationConfig,
     ConfigError,
     load_application_config,
+    load_playable_configs,
 )
 
 
@@ -36,7 +37,16 @@ def main(arguments: Sequence[str] | None = None) -> int:
 
     from earth_invasion.pygame_app.app import PygameApplication
 
-    return PygameApplication(config).run()
+    if options.stage_profile == "test":
+        configs = {"test": config}
+    else:
+        try:
+            configs = load_playable_configs(options.data_directory)
+        except ConfigError as error:
+            print(f"設定エラー: {error}", file=sys.stderr)
+            return 2
+
+    return PygameApplication(configs, initial_profile=options.stage_profile).run()
 
 
 def _create_parser() -> argparse.ArgumentParser:
@@ -66,4 +76,5 @@ def _print_summary(config: ApplicationConfig) -> None:
     print("Earth Invasion Game")
     print(f"設定: {config.stage.profile}")
     print(f"内部画面: {resolution.width}x{resolution.height}")
-    print(f"侵略ゲージ目標: {config.stage.invasion_target}")
+    survival_seconds = sum(phase.duration_seconds or 0.0 for phase in config.stage.phases)
+    print(f"ボス出現まで: {survival_seconds:g}秒")

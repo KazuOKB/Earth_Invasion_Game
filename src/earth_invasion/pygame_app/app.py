@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 
 import pygame
@@ -12,6 +13,7 @@ from earth_invasion.configuration import ApplicationConfig
 from earth_invasion.gameplay.session import GameSession
 from earth_invasion.pygame_app.assets import GameImages, load_game_images
 from earth_invasion.pygame_app.audio import AudioPlayer
+from earth_invasion.pygame_app.difficulty import DifficultyControl
 from earth_invasion.pygame_app.display import Size, calculate_viewport
 from earth_invasion.pygame_app.effects import DamageFlash
 from earth_invasion.pygame_app.fixed_step import FixedTimeStep
@@ -25,6 +27,7 @@ from earth_invasion.pygame_app.navigation import (
     ScreenFlow,
     action_for_key,
 )
+from earth_invasion.pygame_app.player_name import PlayerNameInput
 from earth_invasion.pygame_app.ranking import ScoreRanking
 from earth_invasion.pygame_app.screens import (
     draw_result_screen,
@@ -40,11 +43,35 @@ LETTERBOX_COLOR = (0, 0, 0)
 class PygameApplication:
     """ウィンドウ、イベント、更新、画面切り替えを管理する。"""
 
-    def __init__(self, config: ApplicationConfig, ranking_path: Path | None = None) -> None:
-        self.config = config
+    def __init__(
+        self,
+        configs: Mapping[str, ApplicationConfig],
+        initial_profile: str = "normal",
+        ranking_path: Path | None = None,
+    ) -> None:
+        self.configs = dict(configs)
+        if initial_profile not in self.configs:
+            raise ValueError(f"初期難易度の設定が見つかりません: {initial_profile}")
+
+        self.initial_profile = initial_profile
         self.ranking_path = ranking_path
+        config = self.configs[initial_profile]
+        self._validate_configs(config)
         resolution = config.gameplay.logical_resolution
         self.logical_size: Size = (resolution.width, resolution.height)
+
+    def _validate_configs(self, initial_config: ApplicationConfig) -> None:
+        """選択可能な設定が同じ画面と更新間隔を使うことを確認する。"""
+
+        expected_resolution = initial_config.gameplay.logical_resolution
+        expected_updates = initial_config.gameplay.updates_per_second
+        for profile, config in self.configs.items():
+            if config.stage.profile != profile:
+                raise ValueError(f"難易度名と設定のprofileが一致しません: {profile}")
+            if config.gameplay.logical_resolution != expected_resolution:
+                raise ValueError("難易度ごとに内部画面サイズを変更できません")
+            if config.gameplay.updates_per_second != expected_updates:
+                raise ValueError("難易度ごとに更新回数を変更できません")
 
     def run(self, frame_limit: int | None = None) -> int:
         """デスクトップ版としてアプリケーションを実行する。"""
@@ -72,11 +99,13 @@ class PygameApplication:
             pygame.key.stop_text_input()
         logical_surface = pygame.Surface(self.logical_size)
         images = load_game_images(self.logical_size)
-        session = create_game_session(self.config, images)
-        renderer = GameplayRenderer(self.logical_size, self.config.stage.profile)
-        fixed_time_step = FixedTimeStep(self.config.gameplay.updates_per_second)
+        difficulty = DifficultyControl(tuple(self.configs), self.initial_profile)
+        current_config = self.configs[difficulty.selected]
+        session = create_game_session(current_config, images)
+        renderer = GameplayRenderer(self.logical_size, current_config.stage.profile)
+        fixed_time_step = FixedTimeStep(current_config.gameplay.updates_per_second)
         screen_flow = ScreenFlow()
-        audio_config = self.config.gameplay.audio
+        audio_config = current_config.gameplay.audio
         audio_player = AudioPlayer.create(audio_config.sound_effect_volume)
         music_player = MusicPlayer.create(audio_config.music_volume)
         volume_control = VolumeControl(
@@ -85,6 +114,7 @@ class PygameApplication:
         )
         damage_flash = DamageFlash()
         ranking = ScoreRanking.load(self.ranking_path)
+        player_name = PlayerNameInput()
         menu_title_font = pygame.font.Font(None, 72)
         title_font = pygame.font.Font(None, 48)
         text_font = pygame.font.Font(None, 30)
@@ -94,8 +124,8 @@ class PygameApplication:
         frame_count = 0
 
         while running:
-            elapsed_seconds = clock.tick(self.config.gameplay.updates_per_second) / 1000.0
-            window, running = self._handle_events(
+            elapsed_seconds = clock.tick(current_config.gameplay.updates_per_second) / 1000.0
+            window, running, start_new_game = self._handle_events(
                 window,
                 screen_flow,
                 session,
@@ -104,9 +134,17 @@ class PygameApplication:
                 volume_control,
                 audio_player,
                 music_player,
+                difficulty,
+                ranking,
+                player_name,
             )
             if not running:
                 break
+            if start_new_game:
+                current_config = self.configs[difficulty.selected]
+                session = create_game_session(current_config, images)
+                renderer = GameplayRenderer(self.logical_size, current_config.stage.profile)
+                fixed_time_step = FixedTimeStep(current_config.gameplay.updates_per_second)
 
             if screen_flow.current is AppScreen.GAMEPLAY:
                 self._update_gameplay(
@@ -116,8 +154,6 @@ class PygameApplication:
                     damage_flash,
                     elapsed_seconds,
                 )
-                if session.is_finished:
-                    ranking.record(session.score)
                 screen_flow.show_gameplay_result(session.status)
 
             music_player.play(music_track_for(screen_flow.current, session.current_phase))
@@ -133,6 +169,8 @@ class PygameApplication:
                 damage_flash,
                 volume_control,
                 ranking,
+                difficulty,
+                player_name,
             )
             self._present(window, logical_surface)
             pygame.display.flip()
@@ -155,14 +193,23 @@ class PygameApplication:
         volume_control: VolumeControl,
         audio_player: AudioPlayer,
         music_player: MusicPlayer,
-    ) -> tuple[pygame.Surface, bool]:
+        difficulty: DifficultyControl,
+        ranking: ScoreRanking,
+        player_name: PlayerNameInput,
+    ) -> tuple[pygame.Surface, bool, bool]:
+        start_new_game = False
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                return window, False
+                return window, False, False
             if event.type == pygame.VIDEORESIZE:
                 window = pygame.display.set_mode(event.size, pygame.RESIZABLE)
                 continue
             if event.type != pygame.KEYDOWN:
+                continue
+            if self._edit_player_name(event, screen_flow, session, ranking, player_name):
+                continue
+            if screen_flow.current is AppScreen.TITLE and event.key == pygame.K_d:
+                difficulty.select_next()
                 continue
             if self._adjust_volume(
                 event.key,
@@ -174,16 +221,44 @@ class PygameApplication:
                 continue
 
             action = action_for_key(screen_flow.current, _navigation_key(event.key))
-            if not self._apply_navigation_action(
+            keep_running, should_start_game = self._apply_navigation_action(
                 action,
                 screen_flow,
                 session,
                 fixed_time_step,
                 damage_flash,
-            ):
-                return window, False
+            )
+            if not keep_running:
+                return window, False, False
+            if action in (NavigationAction.START_GAME, NavigationAction.RETRY):
+                player_name.reset()
+            start_new_game = start_new_game or should_start_game
 
-        return window, True
+        return window, True, start_new_game
+
+    def _edit_player_name(
+        self,
+        event: pygame.event.Event,
+        screen_flow: ScreenFlow,
+        session: GameSession,
+        ranking: ScoreRanking,
+        player_name: PlayerNameInput,
+    ) -> bool:
+        """未保存の結果画面ではキー入力をプレイヤー名へ反映する。"""
+
+        if screen_flow.current not in (AppScreen.GAME_OVER, AppScreen.GAME_CLEAR):
+            return False
+        if player_name.is_confirmed:
+            return False
+
+        if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+            name = player_name.confirm()
+            ranking.record(session.score, name)
+        elif event.key == pygame.K_BACKSPACE:
+            player_name.backspace()
+        else:
+            player_name.add_text(getattr(event, "unicode", ""))
+        return True
 
     def _adjust_volume(
         self,
@@ -216,11 +291,11 @@ class PygameApplication:
         session: GameSession,
         fixed_time_step: FixedTimeStep,
         damage_flash: DamageFlash,
-    ) -> bool:
+    ) -> tuple[bool, bool]:
         if action is NavigationAction.CLOSE:
-            return False
+            return False, False
 
-        if action in (NavigationAction.START_GAME, NavigationAction.RETRY):
+        if action is NavigationAction.RETRY:
             session.restart()
 
         if action is not NavigationAction.NONE:
@@ -228,7 +303,7 @@ class PygameApplication:
             damage_flash.reset()
             screen_flow.apply(action)
 
-        return True
+        return True, action is NavigationAction.START_GAME
 
     def _update_gameplay(
         self,
@@ -265,6 +340,8 @@ class PygameApplication:
         damage_flash: DamageFlash,
         volume_control: VolumeControl,
         ranking: ScoreRanking,
+        difficulty: DifficultyControl,
+        player_name: PlayerNameInput,
     ) -> None:
         match screen_flow.current:
             case AppScreen.TITLE:
@@ -274,7 +351,8 @@ class PygameApplication:
                     menu_title_font,
                     text_font,
                     volume_control,
-                    ranking.scores,
+                    ranking.entries,
+                    difficulty.label,
                 )
             case AppScreen.RULES:
                 draw_rules_screen(surface, images.background, title_font, text_font)
@@ -288,7 +366,8 @@ class PygameApplication:
                     text_font,
                     screen_flow.current,
                     session.score,
-                    ranking.scores,
+                    ranking.entries,
+                    player_name,
                 )
 
     def _present(

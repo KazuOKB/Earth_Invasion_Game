@@ -5,6 +5,8 @@ from __future__ import annotations
 import pygame
 
 from earth_invasion.pygame_app.navigation import AppScreen
+from earth_invasion.pygame_app.player_name import DEFAULT_PLAYER_NAME, PlayerNameInput
+from earth_invasion.pygame_app.ranking import ScoreEntry
 from earth_invasion.pygame_app.volume import VolumeControl, VolumeTarget
 
 TEXT_COLOR = (230, 235, 255)
@@ -19,7 +21,8 @@ def draw_title_screen(
     title_font: pygame.font.Font,
     text_font: pygame.font.Font,
     volume_control: VolumeControl,
-    ranking_scores: tuple[int, ...],
+    ranking_entries: tuple[ScoreEntry, ...],
+    difficulty_label: str,
 ) -> None:
     """タイトルと選択できる操作を描画する。"""
 
@@ -31,14 +34,15 @@ def draw_title_screen(
         text_font,
         (
             "Enter: Start Game",
+            f"D: Difficulty {difficulty_label}",
             "R: Rules",
             "Esc: Close",
         ),
         center_x=190,
-        start_y=160,
-        spacing=34,
+        start_y=150,
+        spacing=32,
     )
-    _draw_ranking(surface, text_font, ranking_scores, center_x=555, start_y=145)
+    _draw_ranking(surface, text_font, ranking_entries, center_x=555, start_y=145)
     _draw_centered_text(surface, text_font, "AUDIO", 300, TITLE_COLOR)
     _draw_volume_row(surface, text_font, volume_control, VolumeTarget.MUSIC, "BGM", 335)
     _draw_volume_row(
@@ -68,7 +72,7 @@ def draw_rules_screen(
         (
             ("MOVE", "Up / Down: Move the UFO"),
             ("ATTACK", "Z: Fire the beam"),
-            ("GAUGE", "Destroy enemies to fill the invasion gauge"),
+            ("SURVIVE", "Survive each phase until the boss appears"),
             ("DAMAGE", "Avoid enemies and red projectiles"),
             ("GOAL", "Defeat the Earth Defense Boss"),
             ("RETURN", "Enter / Esc: Return to Title"),
@@ -87,7 +91,8 @@ def draw_result_screen(
     text_font: pygame.font.Font,
     screen: AppScreen,
     score: int,
-    ranking_scores: tuple[int, ...],
+    ranking_entries: tuple[ScoreEntry, ...],
+    player_name: PlayerNameInput,
 ) -> None:
     """ゲームクリアまたはゲームオーバーの結果を描画する。"""
 
@@ -104,22 +109,26 @@ def draw_result_screen(
         subtitle = "The invasion fleet was destroyed"
         color = GAME_OVER_COLOR
 
-    _draw_centered_text(surface, title_font, title, 85, color)
-    _draw_centered_text(surface, text_font, subtitle, 135)
-    _draw_centered_text(surface, title_font, f"SCORE: {score}", 190)
+    _draw_centered_text(surface, title_font, title, 60, color)
+    _draw_centered_text(surface, text_font, subtitle, 105)
+    _draw_centered_text(surface, title_font, f"SCORE: {score}", 150)
+    _draw_player_name(surface, text_font, player_name, 195)
     _draw_ranking(
-        surface, text_font, ranking_scores, center_x=surface.get_width() // 2, start_y=230
+        surface, text_font, ranking_entries, center_x=surface.get_width() // 2, start_y=230
     )
-    _draw_centered_lines(
-        surface,
-        text_font,
-        (
-            "R: Retry",
-            "Enter / Esc: Return to Title",
-        ),
-        start_y=415,
-        spacing=36,
-    )
+    if player_name.is_confirmed:
+        _draw_centered_lines(
+            surface,
+            text_font,
+            (
+                "R: Retry",
+                "Enter / Esc: Return to Title",
+            ),
+            start_y=430,
+            spacing=32,
+        )
+    else:
+        _draw_centered_text(surface, text_font, "Enter: Save Score", 450, TITLE_COLOR)
 
 
 def _draw_menu_background(surface: pygame.Surface, background: pygame.Surface) -> None:
@@ -178,21 +187,40 @@ def _draw_lines_at_x(
 def _draw_ranking(
     surface: pygame.Surface,
     font: pygame.font.Font,
-    scores: tuple[int, ...],
+    entries: tuple[ScoreEntry, ...],
     *,
     center_x: int,
     start_y: int,
 ) -> None:
     _draw_text_at_x(surface, font, "TOP 5", center_x, start_y, TITLE_COLOR)
     for index in range(5):
-        score_text = "---" if index >= len(scores) else str(scores[index])
+        entry_text = "---"
+        if index < len(entries):
+            entry = entries[index]
+            entry_text = f"{entry.name:<12} {entry.score}"
         _draw_text_at_x(
             surface,
             font,
-            f"{index + 1}. {score_text}",
+            f"{index + 1}. {entry_text}",
             center_x,
             start_y + 30 + index * 25,
         )
+
+
+def _draw_player_name(
+    surface: pygame.Surface,
+    font: pygame.font.Font,
+    player_name: PlayerNameInput,
+    center_y: int,
+) -> None:
+    if player_name.confirmed_name is not None:
+        text = f"SAVED: {player_name.confirmed_name}"
+        color = GAME_CLEAR_COLOR
+    else:
+        visible_name = player_name.text or DEFAULT_PLAYER_NAME
+        text = f"NAME: {visible_name}_"
+        color = TITLE_COLOR
+    _draw_centered_text(surface, font, text, center_y, color)
 
 
 def _draw_centered_text(

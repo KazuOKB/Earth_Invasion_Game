@@ -1,6 +1,5 @@
 {
   "profile": "test",
-  "invasion_target": 10,
   "phases": [
     {
       "id": "meteor",
