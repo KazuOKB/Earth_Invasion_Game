@@ -30,7 +30,7 @@
     "projectile_speed_pixels_per_second": 240.0
   },
   "boss": {
-    "max_health": 12,
+    "max_health": 1,
     "vertical_speed_pixels_per_second": 80.0,
     "shot_interval_seconds": 0.85,
     "projectile_speed_pixels_per_second": 280.0
