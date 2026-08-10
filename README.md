@@ -180,19 +180,23 @@ pygbag 0.9.3とWeb用Python 3.13を使います。
 
 ```bash
 uv sync
-uv run pygbag --PYBUILD 3.13 --width 750 --height 500 \
+uv run pygbag --PYBUILD 3.13 --ume_block 0 --width 750 --height 500 \
   --title "Earth Invasion Game" --template web/earth-invasion.tmpl .
 ```
 
 起動後、ブラウザで<http://localhost:8000/>を開きます。
 `127.0.0.1`ではなく、`localhost`を使ってください。
-待機画面が「準備完了」に変わったら、画面をクリックしてください。
-その後、ゲームのタイトル画面が表示されます。
+準備が終わると、ゲームのタイトル画面が自動で表示されます。
+
+初回はPythonの実行環境を読み込むため、時間がかかります。
+2回目以降はブラウザのキャッシュが使われます。
+普段は通常の再読み込みを使ってください。
+強制再読み込みをすると、実行環境を読み直すため遅くなることがあります。
 
 ### リリース用ビルド
 
 ```bash
-uv run pygbag --build --PYBUILD 3.13 --width 750 --height 500 \
+uv run pygbag --build --PYBUILD 3.13 --ume_block 0 --width 750 --height 500 \
   --title "Earth Invasion Game" --template web/earth-invasion.tmpl .
 ```
 
@@ -205,8 +209,8 @@ uv run pygbag --build --PYBUILD 3.13 --width 750 --height 500 \
 ### ブラウザ版の制約
 
 - キーボード操作とゲーム内容はデスクトップ版と同じです。
-- 音を使うには、読込後に画面をクリックする必要があります。
 - 初期音量は0%です。タイトル画面で変更できます。
+- 音量を変更すると、そのキー操作をきっかけに音声を準備します。
 - ランキング保存はブラウザを閉じた後まで保証されません。
 - WebAssemblyランタイムはpygbagの公式CDNから読み込みます。
 

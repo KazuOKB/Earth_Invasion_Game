@@ -149,7 +149,8 @@ config = {
     user_canvas : 0,
     user_canvas_managed : 0,
     gui_divider : 2,
-    ume_block : {{cookiecutter.ume_block}},
+    // The game starts muted. Do not wait for an audio-unlock click before booting.
+    ume_block : 0,
     can_close : {{cookiecutter.can_close}},
     archive : "{{cookiecutter.archive}}",
     gui_debug : 2,
