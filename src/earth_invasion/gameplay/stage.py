@@ -61,8 +61,8 @@ class StageProgress:
             return None
         return max(duration - self.elapsed_seconds, 0.0)
 
-    def update(self, elapsed_seconds: float, invasion_gauge_is_full: bool) -> None:
-        """時間を進め、条件を満たした区間を切り替える。"""
+    def update(self, elapsed_seconds: float) -> None:
+        """時間を進め、終了した区間を切り替える。"""
 
         _check_positive(elapsed_seconds, "elapsed_seconds")
 
@@ -77,10 +77,6 @@ class StageProgress:
                 return
 
             if self.elapsed_seconds + TIME_EPSILON < duration:
-                return
-
-            if self.phase is GamePhase.SHOOTER and not invasion_gauge_is_full:
-                self.elapsed_seconds = duration
                 return
 
             self.elapsed_seconds -= duration

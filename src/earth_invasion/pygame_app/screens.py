@@ -72,7 +72,7 @@ def draw_rules_screen(
         (
             ("MOVE", "Up / Down: Move the UFO"),
             ("ATTACK", "Z: Fire the beam"),
-            ("GAUGE", "Destroy enemies to fill the invasion gauge"),
+            ("SURVIVE", "Survive each phase until the boss appears"),
             ("DAMAGE", "Avoid enemies and red projectiles"),
             ("GOAL", "Defeat the Earth Defense Boss"),
             ("RETURN", "Enter / Esc: Return to Title"),

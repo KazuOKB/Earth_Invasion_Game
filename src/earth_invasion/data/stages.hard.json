@@ -1,6 +1,5 @@
 {
   "profile": "hard",
-  "invasion_target": 130,
   "phases": [
     {
       "id": "meteor",

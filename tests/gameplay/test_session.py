@@ -14,7 +14,6 @@ from earth_invasion.gameplay.session import GameSession
 from earth_invasion.gameplay.settings import (
     BossSettings,
     ChaserSettings,
-    InvasionSettings,
     MeteorSettings,
     PlayerSettings,
     ScoreSettings,
@@ -173,7 +172,7 @@ def test_meteor_is_removed_after_leaving_screen() -> None:
     assert session.meteors == []
 
 
-def test_beam_destroys_meteor_and_increases_invasion_gauge() -> None:
+def test_beam_destroys_meteor_and_increases_score() -> None:
     session = _create_session()
     session.beams.append(Beam(x=300.0, y=200.0))
     session.meteors.append(_create_meteor(x=310.0, y=190.0))
@@ -183,7 +182,6 @@ def test_beam_destroys_meteor_and_increases_invasion_gauge() -> None:
     assert events.enemies_destroyed == 1
     assert session.beams == []
     assert session.meteors == []
-    assert session.invasion_gauge == 2
     assert session.score == 100
 
 
@@ -196,7 +194,6 @@ def test_beam_and_meteor_remain_when_they_do_not_overlap() -> None:
 
     assert len(session.beams) == 1
     assert len(session.meteors) == 1
-    assert session.invasion_gauge == 0
 
 
 def test_one_beam_destroys_only_one_meteor() -> None:
@@ -214,32 +211,6 @@ def test_one_beam_destroys_only_one_meteor() -> None:
     assert events.enemies_destroyed == 1
     assert session.beams == []
     assert len(session.meteors) == 1
-    assert session.invasion_gauge == 2
-
-
-def test_invasion_gauge_stops_at_target() -> None:
-    session = _create_session()
-    session.invasion_gauge = 99
-    session.beams.append(Beam(x=300.0, y=200.0))
-    session.meteors.append(_create_meteor(x=310.0, y=190.0))
-
-    session.update(PlayerCommand(), elapsed_seconds=0.01)
-
-    assert session.invasion_gauge == 100
-    assert session.invasion_gauge_is_full
-
-
-def test_destroying_meteor_can_unlock_boss_phase() -> None:
-    session = _create_session()
-    session.invasion_gauge = 99
-    session.stage.update(elapsed_seconds=135.0, invasion_gauge_is_full=False)
-    session.beams.append(Beam(x=300.0, y=200.0))
-    session.meteors.append(_create_meteor(x=310.0, y=190.0))
-
-    session.update(PlayerCommand(), elapsed_seconds=0.01)
-
-    assert session.invasion_gauge_is_full
-    assert session.current_phase is GamePhase.BOSS
 
 
 def test_chaser_spawns_only_after_entering_chaser_phase() -> None:
@@ -249,7 +220,7 @@ def test_chaser_spawns_only_after_entering_chaser_phase() -> None:
 
     assert session.chasers == []
 
-    session.stage.update(elapsed_seconds=29.2, invasion_gauge_is_full=False)
+    session.stage.update(elapsed_seconds=29.2)
     session.update(PlayerCommand(), elapsed_seconds=0.8)
 
     assert len(session.chasers) == 1
@@ -257,7 +228,7 @@ def test_chaser_spawns_only_after_entering_chaser_phase() -> None:
 
 def test_chaser_spawns_inside_vertical_range() -> None:
     session = _create_session()
-    session.stage.update(elapsed_seconds=30.0, invasion_gauge_is_full=False)
+    session.stage.update(elapsed_seconds=30.0)
 
     session.update(PlayerCommand(), elapsed_seconds=0.8)
 
@@ -268,7 +239,7 @@ def test_chaser_spawns_inside_vertical_range() -> None:
 
 def test_meteor_and_chaser_stop_spawning_after_chaser_phase() -> None:
     session = _create_session()
-    session.stage.update(elapsed_seconds=75.0, invasion_gauge_is_full=False)
+    session.stage.update(elapsed_seconds=75.0)
 
     session.update(PlayerCommand(), elapsed_seconds=1.2)
 
@@ -280,8 +251,8 @@ def test_meteor_and_chaser_stop_spawning_after_chaser_phase() -> None:
 def test_chaser_randomness_is_repeatable_with_same_seed() -> None:
     first_session = _create_session(random_seed=10)
     second_session = _create_session(random_seed=10)
-    first_session.stage.update(elapsed_seconds=30.0, invasion_gauge_is_full=False)
-    second_session.stage.update(elapsed_seconds=30.0, invasion_gauge_is_full=False)
+    first_session.stage.update(elapsed_seconds=30.0)
+    second_session.stage.update(elapsed_seconds=30.0)
 
     first_session.update(PlayerCommand(), elapsed_seconds=0.8)
     second_session.update(PlayerCommand(), elapsed_seconds=0.8)
@@ -321,7 +292,7 @@ def test_chaser_is_removed_after_leaving_screen() -> None:
     assert session.chasers == []
 
 
-def test_beam_destroys_chaser_and_increases_invasion_gauge() -> None:
+def test_beam_destroys_chaser_and_increases_score() -> None:
     session = _create_session()
     session.beams.append(Beam(x=300.0, y=200.0))
     session.chasers.append(_create_chaser(x=310.0, y=195.0))
@@ -331,7 +302,6 @@ def test_beam_destroys_chaser_and_increases_invasion_gauge() -> None:
     assert events.enemies_destroyed == 1
     assert session.beams == []
     assert session.chasers == []
-    assert session.invasion_gauge == 5
     assert session.score == 300
 
 
@@ -342,7 +312,7 @@ def test_shooter_spawns_only_after_entering_shooter_phase() -> None:
 
     assert session.shooters == []
 
-    session.stage.update(elapsed_seconds=74.0, invasion_gauge_is_full=False)
+    session.stage.update(elapsed_seconds=74.0)
     session.update(PlayerCommand(), elapsed_seconds=1.0)
 
     assert session.current_phase is GamePhase.SHOOTER
@@ -351,7 +321,7 @@ def test_shooter_spawns_only_after_entering_shooter_phase() -> None:
 
 def test_shooter_spawns_inside_vertical_range() -> None:
     session = _create_session()
-    session.stage.update(elapsed_seconds=75.0, invasion_gauge_is_full=False)
+    session.stage.update(elapsed_seconds=75.0)
 
     session.update(PlayerCommand(), elapsed_seconds=1.0)
 
@@ -364,8 +334,8 @@ def test_enemies_spawn_below_hud() -> None:
     meteor_session = _create_session(playfield_top=100)
     chaser_session = _create_session(playfield_top=100)
     shooter_session = _create_session(playfield_top=100)
-    chaser_session.stage.update(elapsed_seconds=30.0, invasion_gauge_is_full=False)
-    shooter_session.stage.update(elapsed_seconds=75.0, invasion_gauge_is_full=False)
+    chaser_session.stage.update(elapsed_seconds=30.0)
+    shooter_session.stage.update(elapsed_seconds=75.0)
 
     meteor_session.update(PlayerCommand(), elapsed_seconds=1.2)
     chaser_session.update(PlayerCommand(), elapsed_seconds=0.8)
@@ -379,8 +349,8 @@ def test_enemies_spawn_below_hud() -> None:
 def test_shooter_randomness_is_repeatable_with_same_seed() -> None:
     first_session = _create_session(random_seed=10)
     second_session = _create_session(random_seed=10)
-    first_session.stage.update(elapsed_seconds=75.0, invasion_gauge_is_full=False)
-    second_session.stage.update(elapsed_seconds=75.0, invasion_gauge_is_full=False)
+    first_session.stage.update(elapsed_seconds=75.0)
+    second_session.stage.update(elapsed_seconds=75.0)
 
     first_session.update(PlayerCommand(), elapsed_seconds=1.0)
     second_session.update(PlayerCommand(), elapsed_seconds=1.0)
@@ -405,7 +375,7 @@ def test_shooter_moves_left_and_is_removed_after_leaving_screen() -> None:
 
 def test_shooter_fires_toward_player_after_configured_interval() -> None:
     session = _create_session()
-    session.stage.update(elapsed_seconds=75.0, invasion_gauge_is_full=False)
+    session.stage.update(elapsed_seconds=75.0)
     session.shooters.append(_create_shooter(x=600.0, y=100.0))
 
     session.update(PlayerCommand(), elapsed_seconds=0.79)
@@ -455,7 +425,7 @@ def test_enemy_projectile_is_removed_after_entering_hud() -> None:
     assert session.enemy_projectiles == []
 
 
-def test_beam_destroys_shooter_and_increases_invasion_gauge() -> None:
+def test_beam_destroys_shooter_and_increases_score() -> None:
     session = _create_session()
     session.beams.append(Beam(x=300.0, y=200.0))
     session.shooters.append(_create_shooter(x=310.0, y=195.0))
@@ -464,7 +434,6 @@ def test_beam_destroys_shooter_and_increases_invasion_gauge() -> None:
 
     assert session.beams == []
     assert session.shooters == []
-    assert session.invasion_gauge == 10
     assert session.score == 500
 
 
@@ -498,14 +467,14 @@ def test_enemy_projectile_damages_player_and_is_removed() -> None:
     assert session.enemy_projectiles == []
 
 
-def test_boss_does_not_appear_without_full_invasion_gauge() -> None:
+def test_boss_appears_after_surviving_all_phases() -> None:
     session = _create_session()
 
-    session.stage.update(elapsed_seconds=135.0, invasion_gauge_is_full=False)
+    session.stage.update(elapsed_seconds=134.0)
     session.update(PlayerCommand(), elapsed_seconds=1.0)
 
-    assert session.current_phase is GamePhase.SHOOTER
-    assert session.boss is None
+    assert session.current_phase is GamePhase.BOSS
+    assert session.boss is not None
 
 
 def test_boss_appears_with_configured_health_and_position() -> None:
@@ -658,7 +627,6 @@ def test_restart_after_game_clear_resets_boss_and_status() -> None:
     assert not session.is_finished
     assert session.boss is None
     assert session.current_phase is GamePhase.METEOR
-    assert session.invasion_gauge == 0
     assert session.score == 0
 
 
@@ -776,8 +744,7 @@ def test_game_over_stops_game_updates() -> None:
 
 def test_restart_resets_all_game_state() -> None:
     session = _create_session()
-    session.invasion_gauge = 50
-    session.stage.update(elapsed_seconds=30.0, invasion_gauge_is_full=False)
+    session.stage.update(elapsed_seconds=30.0)
     session.beams.append(Beam(x=300.0, y=200.0))
     session.chasers.append(_create_chaser(x=600.0, y=100.0))
     session.shooters.append(_create_shooter(x=650.0, y=150.0))
@@ -795,7 +762,6 @@ def test_restart_resets_all_game_state() -> None:
     assert session.player.invincibility_remaining == 0.0
     assert session.current_phase is GamePhase.METEOR
     assert session.stage.elapsed_seconds == 0.0
-    assert session.invasion_gauge == 0
     assert session.beams == []
     assert session.meteors == []
     assert session.chasers == []
@@ -863,12 +829,6 @@ def _create_session(random_seed: int = 1, playfield_top: int = 0) -> GameSession
             shot_interval_seconds=0.6,
             projectile_speed=360.0,
         ),
-        invasion_settings=InvasionSettings(
-            target=100,
-            meteor_reward=2,
-            chaser_reward=5,
-            shooter_reward=10,
-        ),
         score_settings=ScoreSettings(
             meteor_reward=100,
             chaser_reward=300,
@@ -924,8 +884,7 @@ def _trigger_game_over(session: GameSession) -> None:
 
 
 def _enter_boss_phase(session: GameSession) -> None:
-    session.invasion_gauge = session.invasion_settings.target
-    session.stage.update(elapsed_seconds=134.99, invasion_gauge_is_full=True)
+    session.stage.update(elapsed_seconds=134.99)
     session.update(PlayerCommand(), elapsed_seconds=0.01)
 
 

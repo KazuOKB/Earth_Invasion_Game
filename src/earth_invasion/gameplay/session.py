@@ -24,7 +24,6 @@ from earth_invasion.gameplay.geometry import rectangles_overlap
 from earth_invasion.gameplay.settings import (
     BossSettings,
     ChaserSettings,
-    InvasionSettings,
     MeteorSettings,
     PlayerSettings,
     ScoreSettings,
@@ -52,7 +51,6 @@ class GameSession:
     chaser_settings: ChaserSettings
     shooter_settings: ShooterSettings
     boss_settings: BossSettings
-    invasion_settings: InvasionSettings
     score_settings: ScoreSettings
     stage: StageProgress
     random_source: random.Random
@@ -68,7 +66,6 @@ class GameSession:
     meteor_spawn_remaining: float = 0.0
     chaser_spawn_remaining: float = 0.0
     shooter_spawn_remaining: float = 0.0
-    invasion_gauge: int = 0
     score: int = 0
 
     @classmethod
@@ -84,7 +81,6 @@ class GameSession:
         chaser_settings: ChaserSettings,
         shooter_settings: ShooterSettings,
         boss_settings: BossSettings,
-        invasion_settings: InvasionSettings,
         score_settings: ScoreSettings,
         stage_schedule: StageSchedule,
         random_source: random.Random,
@@ -121,7 +117,6 @@ class GameSession:
             chaser_settings=chaser_settings,
             shooter_settings=shooter_settings,
             boss_settings=boss_settings,
-            invasion_settings=invasion_settings,
             score_settings=score_settings,
             stage=StageProgress(schedule=stage_schedule),
             random_source=random_source,
@@ -163,7 +158,7 @@ class GameSession:
             player_hit_source = self._resolve_player_damage_collisions()
 
         if not self.is_finished:
-            self.stage.update(elapsed_seconds, self.invasion_gauge_is_full)
+            self.stage.update(elapsed_seconds)
             self._start_boss_battle_if_needed()
 
         return GameplayEvents(
@@ -178,12 +173,6 @@ class GameSession:
         """現在のステージ区間を返す。"""
 
         return self.stage.phase
-
-    @property
-    def invasion_gauge_is_full(self) -> bool:
-        """侵略ゲージが上限までたまっているか返す。"""
-
-        return self.invasion_gauge >= self.invasion_settings.target
 
     @property
     def player_is_defeated(self) -> bool:
@@ -229,7 +218,6 @@ class GameSession:
         self.meteor_spawn_remaining = self.meteor_settings.spawn_interval_seconds
         self.chaser_spawn_remaining = self.chaser_settings.spawn_interval_seconds
         self.shooter_spawn_remaining = self.shooter_settings.spawn_interval_seconds
-        self.invasion_gauge = 0
         self.score = 0
         self.status = GameStatus.PLAYING
 
@@ -495,8 +483,6 @@ class GameSession:
         self.beams = remaining_beams
         self.meteors = remaining_meteors
 
-        gained_points = destroyed_meteor_count * self.invasion_settings.meteor_reward
-        self._increase_invasion_gauge(gained_points)
         self.score += destroyed_meteor_count * self.score_settings.meteor_reward
         return destroyed_meteor_count
 
@@ -525,8 +511,6 @@ class GameSession:
         self.beams = remaining_beams
         self.chasers = remaining_chasers
 
-        gained_points = destroyed_chaser_count * self.invasion_settings.chaser_reward
-        self._increase_invasion_gauge(gained_points)
         self.score += destroyed_chaser_count * self.score_settings.chaser_reward
         return destroyed_chaser_count
 
@@ -555,8 +539,6 @@ class GameSession:
         self.beams = remaining_beams
         self.shooters = remaining_shooters
 
-        gained_points = destroyed_shooter_count * self.invasion_settings.shooter_reward
-        self._increase_invasion_gauge(gained_points)
         self.score += destroyed_shooter_count * self.score_settings.shooter_reward
         return destroyed_shooter_count
 
@@ -584,12 +566,6 @@ class GameSession:
             self.score += self.score_settings.clear_bonus
 
         return hit_count
-
-    def _increase_invasion_gauge(self, points: int) -> None:
-        self.invasion_gauge = min(
-            self.invasion_gauge + points,
-            self.invasion_settings.target,
-        )
 
     def _resolve_player_damage_collisions(self) -> PlayerHitSource | None:
         meteor_count_before_collision = len(self.meteors)

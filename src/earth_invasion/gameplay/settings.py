@@ -115,22 +115,6 @@ class BossSettings:
 
 
 @dataclass(frozen=True, slots=True)
-class InvasionSettings:
-    """侵略ゲージの上限と敵ごとの増加量。"""
-
-    target: int
-    meteor_reward: int
-    chaser_reward: int
-    shooter_reward: int
-
-    def __post_init__(self) -> None:
-        _check_positive(self.target, "invasion.target")
-        _check_positive(self.meteor_reward, "invasion.meteor_reward")
-        _check_positive(self.chaser_reward, "invasion.chaser_reward")
-        _check_positive(self.shooter_reward, "invasion.shooter_reward")
-
-
-@dataclass(frozen=True, slots=True)
 class ScoreSettings:
     """敵の種類とゲームクリアに対応するスコア。"""
 

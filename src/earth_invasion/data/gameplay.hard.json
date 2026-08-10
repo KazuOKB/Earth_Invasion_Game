@@ -32,13 +32,8 @@
   "boss": {
     "max_health": 18,
     "vertical_speed_pixels_per_second": 100.0,
-    "shot_interval_seconds": 0.75,
+    "shot_interval_seconds": 0.65,
     "projectile_speed_pixels_per_second": 330.0
-  },
-  "invasion_rewards": {
-    "meteor": 2,
-    "chaser": 5,
-    "shooter": 10
   },
   "score_rewards": {
     "meteor": 100,

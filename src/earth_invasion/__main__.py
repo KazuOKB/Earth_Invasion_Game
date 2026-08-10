@@ -76,4 +76,5 @@ def _print_summary(config: ApplicationConfig) -> None:
     print("Earth Invasion Game")
     print(f"設定: {config.stage.profile}")
     print(f"内部画面: {resolution.width}x{resolution.height}")
-    print(f"侵略ゲージ目標: {config.stage.invasion_target}")
+    survival_seconds = sum(phase.duration_seconds or 0.0 for phase in config.stage.phases)
+    print(f"ボス出現まで: {survival_seconds:g}秒")
